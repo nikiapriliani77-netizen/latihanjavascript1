@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konversi Suhu</title>
+    <style>
+        body { font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f4f4f9; margin: 0; }
+        .card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 350px; }
+        h2 { margin-top: 0; text-align: center; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        button { width: 100%; padding: 10px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-logout { background-color: #dc3545; margin-top: 10px; }
+        #result { margin-top: 15px; font-weight: bold; text-align: center; font-size: 18px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Konversi Suhu</h2>
+    <div class="form-group">
+        <label>Nilai Suhu:</label>
+        <input type="number" id="value" value="12">
+    </div>
+    <div class="form-group">
+        <label>Dari Satuan:</label>
+        <select id="from">
+            <option value="C">Celsius (C)</option>
+            <option value="F">Fahrenheit (F)</option>
+            <option value="R">Reamur (R)</option>
+            <option value="K">Kelvin (K)</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label>Ke Satuan:</label>
+        <select id="to">
+            <option value="F">Fahrenheit (F)</option>
+            <option value="C">Celsius (C)</option>
+            <option value="R">Reamur (R)</option>
+            <option value="K">Kelvin (K)</option>
+        </select>
+    </div>
+    <button onclick="convertTemperature()">Hitung Konversi</button>
+    <button class="btn-logout" onclick="logout()">Logout</button>
+
+    <div id="result"></div>
+</div>
+
+<script>
+    // Cek apakah user punya token, jika tidak ada kembalikan ke halaman login
+    const token = localStorage.getItem('token');
+    if (!token) {
+        alert('Anda belum login!');
+        window.location.href = '/login';
+    }
+
+    async function convertTemperature() {
+        const value = document.getElementById('value').value;
+        const from = document.getElementById('from').value;
+        const to = document.getElementById('to').value;
+        const resultDiv = document.getElementById('result');
+
+        try {
+            const response = await fetch('/api/convert-temperature', {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    // Mengambil token otomatis dari localStorage
+                    'Authorization': 'Bearer ' + token 
+                },
+                body: JSON.stringify({ value, from, to })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                resultDiv.style.color = 'green';
+                resultDiv.innerHTML = `Hasil: ${data.data.result} °${data.data.to_unit}`;
+            } else {
+                resultDiv.style.color = 'red';
+                resultDiv.innerHTML = data.message;
+            }
+        } catch (error) {
+            resultDiv.style.color = 'red';
+            resultDiv.innerHTML = 'Error menghubungkan ke server';
+        }
+    }
+
+    function logout() {
+        localStorage.removeItem('token');
+        window.location.href = '/login';
+    }
+</script>
+
+</body>
+</html>
