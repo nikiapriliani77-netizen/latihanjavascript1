@@ -1,7 +1,74 @@
 const express = require('express');
+const jwt = require('jsonwebtoken'); // Import library JWT
+
 const app = express();
 
 app.use(express.json());
+
+// Secret key & Hardcoded user (Lengkap dengan userId dan role)
+const JWT_SECRET = 'secretkey_bebas_diisi_apa_saja';
+const DUMMY_USER = {
+  userId: 101,
+  username: 'admin',
+  password: 'password123',
+  role: 'developer'
+};
+
+// Middleware: Memeriksa keberadaan dan kevalidan token JWT
+function authenticateToken(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1]; // Format: Bearer <TOKEN>
+
+  if (!token) {
+    return res.status(401).json({
+      status: 'error',
+      message: 'Akses ditolak. Token JWT tidak ditemukan.'
+    });
+  }
+
+  jwt.verify(token, JWT_SECRET, (err, user) => {
+    if (err) {
+      return res.status(403).json({
+        status: 'error',
+        message: 'Token tidak valid atau sudah kedaluwarsa.'
+      });
+    }
+    req.user = user;
+    next();
+  });
+}
+
+// Endpoint Login: Menerima username & password, lalu generate JWT
+app.post('/api/login', (req, res) => {
+  const { username, password } = req.body;
+
+  // Validasi Kredensial Hardcoded
+  if (username === DUMMY_USER.username && password === DUMMY_USER.password) {
+    // Menyertakan informasi penting dalam payload (userId & role)
+    const payload = {
+      userId: DUMMY_USER.userId,
+      username: DUMMY_USER.username,
+      role: DUMMY_USER.role
+    };
+
+    // Generate Token
+    const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '1h' });
+
+    // Kirim token kembali ke klien
+    return res.json({
+      status: 'success',
+      message: 'Login berhasil!',
+      data: {
+        token: token
+      }
+    });
+  }
+
+  return res.status(401).json({
+    status: 'error',
+    message: 'Username atau password salah.'
+  });
+});
 
 // Helper: Konversi dari satuan apa saja ke Celsius
 function toCelsius(value, unit) {
@@ -44,7 +111,7 @@ function fromCelsius(celsiusValue, unit) {
 }
 
 // Endpoint Dinamis
-app.post('/api/convert-temperature', (req, res) => {
+app.post('/api/convert-temperature', authenticateToken, (req, res) => {
   const { value, from, to } = req.body;
 
   // 1. Validasi Angka (termasuk jika user kirim "12" string atau "Acelcius" yang tidak valid)
