@@ -1,16 +1,39 @@
 const express = require('express');
 const jwt = require('jsonwebtoken'); // Import library JWT
+const path = require('path');        // Import modul path untuk kirim file HTML
 
 const app = express();
 
 app.use(express.json());
 
+// Menyajika file statis (seperti index.html) dari folder public
+app.use(express.static('public'));
+
+// --- ROUTE HALAMAN HTML (Ditambahkan sesuai permintaan mentor) ---
+
+// Route 1: Halaman Login
+app.get('/login', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// Route 2: Halaman Konversi Suhu
+app.get('/konversi-suhu', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'konversi-suhu.html'));
+});
+
+// Redirect otomatis jika akses root (/) ke /login
+app.get('/', (req, res) => {
+  res.redirect('/login');
+});
+
+// -----------------------------------------------------------------
+
 // Secret key & Hardcoded user (Lengkap dengan userId dan role)
 const JWT_SECRET = 'secretkey_bebas_diisi_apa_saja';
 const DUMMY_USER = {
   userId: 101,
-  username: 'admin',
-  password: 'password123',
+  username: 'niki',
+  password: 'niki26',
   role: 'developer'
 };
 
