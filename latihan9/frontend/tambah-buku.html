@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tambah Buku Baru</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #eef2f5; padding: 40px 20px; }
+    .card { background: white; max-width: 500px; margin: 0 auto; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 5px; font-weight: bold; }
+    input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+    .btn-submit { background-color: #28a745; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; }
+    .btn-submit:hover { background-color: #218838; }
+    .btn-back { display: block; text-align: center; margin-top: 15px; color: #6c757d; text-decoration: none; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h3>Tambah Buku Baru</h3>
+    <form id="formTambah">
+      <div class="form-group">
+        <label>Judul Buku</label>
+        <input type="text" id="bookTitle" placeholder="Masukkan judul buku" required>
+      </div>
+      <div class="form-group">
+        <label>Nama Author</label>
+        <input type="text" id="authorName" placeholder="Contoh: Tere Liye" required>
+      </div>
+      <div class="form-group">
+        <label>Kategori</label>
+        <input type="text" id="categoryName" placeholder="Contoh: Novel" required>
+      </div>
+      <button type="submit" class="btn-submit">Simpan Buku</button>
+    </form>
+    <a href="dashboard.html" class="btn-back">← Kembali ke Dashboard</a>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('jwtToken');
+    if (!token) window.location.href = 'index.html';
+
+    $('#formTambah').submit(function(e) {
+      e.preventDefault();
+
+      const title = $('#bookTitle').val().trim();
+      const authorName = $('#authorName').val().trim();
+      const categoryName = $('#categoryName').val().trim();
+
+      $.ajax({
+        url: 'http://localhost:3000/api/books',
+        type: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token },
+        contentType: 'application/json',
+        data: JSON.stringify({ title, authorName, categoryName }),
+        success: function() {
+          alert('Buku berhasil ditambahkan!');
+          window.location.href = 'dashboard.html';
+        },
+        error: function(err) {
+          alert('Gagal menambah buku: ' + (err.responseJSON?.message || 'Error'));
+        }
+      });
+    });
+  </script>
+</body>
+</html>
