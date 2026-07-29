@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Aplikasi - Manajemen Buku</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #eef2f5; margin: 0; padding: 20px; }
+    
+    .header { display: flex; justify-content: space-between; align-items: center; background: #ffffff; padding: 15px 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px; }
+    .nav-buttons { display: flex; align-items: center; gap: 10px; }
+    .btn-nav { background-color: #4a5568; color: white; border: none; padding: 8px 14px; border-radius: 5px; cursor: pointer; font-weight: 600; }
+    .btn-nav:hover { background-color: #2d3748; }
+    .btn-add-page { background-color: #28a745; color: white; text-decoration: none; padding: 8px 14px; border-radius: 5px; font-weight: 600; display: inline-block; }
+    .btn-add-page:hover { background-color: #218838; }
+    .btn-logout { background-color: #dc3545; color: white; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+
+    .container { display: flex; flex-direction: column; gap: 20px; }
+    .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+    th { background-color: #2c3e50; color: white; }
+
+    .btn-edit { background-color: #ffc107; color: #333; text-decoration: none; padding: 6px 12px; border-radius: 4px; font-weight: bold; margin-right: 5px; display: inline-block; }
+    .btn-delete { background-color: #dc3545; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <h2 style="margin: 0; color: #2c3e50;">Dashboard Aplikasi</h2>
+      <small>Login sebagai: <b id="userEmail">...</b></small>
+    </div>
+    
+    <div class="nav-buttons">
+      <button class="btn-nav" id="btnHome" onclick="loadFullTable()">Daftar Buku</button>
+      <button class="btn-nav" id="btnFilterCategory" onclick="loadOnlyCategories()">Daftar Kategori</button>
+      <a href="tambah-buku.html" class="btn-add-page">+ Tambah Buku Baru</a>
+      <button class="btn-logout" id="btnLogout">Logout</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <h3 id="tableTitle">Daftar Buku, Author & Kategori</h3>
+      <table>
+        <thead id="tableHeader"></thead>
+        <tbody id="bookTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('jwtToken');
+    const userEmail = localStorage.getItem('userEmail');
+
+    if (!token) {
+      window.location.href = 'index.html';
+    } else {
+      $('#userEmail').text(userEmail);
+    }
+
+    $('#btnLogout').click(function() {
+      localStorage.clear();
+      window.location.href = 'index.html';
+    });
+
+    function loadFullTable() {
+      $('#tableTitle').text('Daftar Buku, Author & Kategori');
+      $('#tableHeader').html(`
+        <tr>
+          <th>ID BUKU</th>
+          <th>JUDUL BUKU</th>
+          <th>NAMA AUTHOR</th>
+          <th>KATEGORI</th>
+          <th>AKSI</th>
+        </tr>
+      `);
+
+      $.ajax({
+        url: 'http://localhost:3000/api/books',
+        type: 'GET',
+        headers: { 'Authorization': 'Bearer ' + token },
+        success: function(books) {
+          let rows = '';
+          if (!books || books.length === 0) {
+            rows = '<tr><td colspan="5" style="text-align:center;">Belum ada data buku.</td></tr>';
+          } else {
+            books.forEach(book => {
+              const authorName = book.author ? book.author.name : '-';
+              const categoryName = book.category ? book.category.name : '-';
+              rows += `
+                <tr>
+                  <td>${book.id}</td>
+                  <td><b>${book.title}</b></td>
+                  <td>${authorName}</td>
+                  <td>${categoryName}</td>
+                  <td>
+                    <a href="edit-buku.html?id=${book.id}" class="btn-edit">Edit</a>
+                    <button class="btn-delete" onclick="deleteBook(${book.id})">Hapus</button>
+                  </td>
+                </tr>
+              `;
+            });
+          }
+          $('#bookTableBody').html(rows);
+        },
+        error: function(err) {
+          $('#bookTableBody').html('<tr><td colspan="5" style="text-align:center; color: red;">Gagal terhubung ke backend server!</td></tr>');
+        }
+      });
+    }
+
+    function loadOnlyCategories() {
+      $('#tableTitle').text('Daftar Kategori');
+      $('#tableHeader').html(`<tr><th>ID KATEGORI</th><th>NAMA KATEGORI</th></tr>`);
+      
+      $.ajax({
+        url: 'http://localhost:3000/api/categories',
+        type: 'GET',
+        headers: { 'Authorization': 'Bearer ' + token },
+        success: function(categories) {
+          let rows = categories.map(cat => `<tr><td>${cat.id}</td><td><b>${cat.name}</b></td></tr>`).join('');
+          $('#bookTableBody').html(rows || '<tr><td colspan="2" style="text-align:center;">Kosong</td></tr>');
+        },
+        error: function() {
+          $('#bookTableBody').html('<tr><td colspan="2" style="text-align:center; color: red;">Gagal mengambil data kategori!</td></tr>');
+        }
+      });
+    }
+
+    function deleteBook(id) {
+      if (confirm('Yakin ingin menghapus buku ini?')) {
+        $.ajax({
+          url: 'http://localhost:3000/api/books/' + id,
+          type: 'DELETE',
+          headers: { 'Authorization': 'Bearer ' + token },
+          success: function() {
+            alert('Buku berhasil dihapus!');
+            loadFullTable();
+          },
+          error: function() { alert('Gagal menghapus buku!'); }
+        });
+      }
+    }
+
+    $(document).ready(loadFullTable);
+  </script>
+</body>
+</html>

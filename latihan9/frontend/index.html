@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aplikasi Login & Register</title>
+  <!-- Library jQuery via CDN -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #eef2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+    .card { background: #ffffff; padding: 30px; border-radius: 10px; width: 360px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+    h2 { text-align: center; color: #333; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; }
+    .form-group { margin-bottom: 15px; }
+    label { font-size: 14px; font-weight: 600; color: #555; display: block; margin-bottom: 5px; }
+    input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; }
+    input:focus { outline: none; border-color: #007bff; }
+    button { width: 100%; padding: 12px; background-color: #007bff; color: white; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+    button:hover { background-color: #0056b3; }
+    .msg { margin-top: 15px; font-size: 14px; text-align: center; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>LOGIN</h2>
+    
+    <div class="form-group">
+      <label for="email">Email</label>
+      <input type="email" id="email" placeholder="contoh: user@example.com">
+    </div>
+
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input type="password" id="password" placeholder="Minimal 6 karakter">
+    </div>
+
+    <button id="btnLogin">Login</button>
+
+    <div id="responseMsg" class="msg"></div>
+  </div>
+
+  <script>
+    $(document).ready(function() {
+      $('#btnLogin').click(function() {
+        const emailVal = $('#email').val().trim();
+        const passwordVal = $('#password').val().trim();
+
+        $('#responseMsg').text('');
+
+        // Request AJAX ke Backend Express
+        $.ajax({
+          url: 'http://localhost:3000/api/login',
+          type: 'POST',
+          contentType: 'application/json',
+          data: JSON.stringify({
+            email: emailVal,
+            password: passwordVal
+          }),
+          success: function(res) {
+            $('#responseMsg').css('color', 'green').text('Login berhasil! Mengalihkan...');
+            
+            // Simpan token ke localStorage
+            localStorage.setItem('jwtToken', res.token);
+
+            // Simpan email secara aman (tanpa crash jika res.user tidak ada)
+            const emailToSave = res.email || (res.user ? res.user.email : emailVal);
+            localStorage.setItem('userEmail', emailToSave);
+
+            // Berpindah otomatis ke halaman dashboard.html
+            setTimeout(function() {
+              window.location.href = 'dashboard.html';
+            }, 1000);
+          },
+          error: function(xhr) {
+            let errorText = 'Login gagal!';
+            if (xhr.responseJSON) {
+              if (xhr.responseJSON.errors) {
+                errorText = xhr.responseJSON.errors[0].message;
+              } else if (xhr.responseJSON.message) {
+                errorText = xhr.responseJSON.message;
+              }
+            }
+            $('#responseMsg').css('color', 'red').text(errorText);
+          }
+        });
+      });
+    });
+  </script>
+
+</body>
+</html>
