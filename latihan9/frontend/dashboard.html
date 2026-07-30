@@ -6,72 +6,64 @@
   <title>Dashboard Aplikasi - Manajemen Buku</title>
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <style>
-    * { box-sizing: border-box; }
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #eef2f5; margin: 0; padding: 20px; }
-    
-    .header { display: flex; justify-content: space-between; align-items: center; background: #ffffff; padding: 15px 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px; }
-    .nav-buttons { display: flex; align-items: center; gap: 10px; }
-    .btn-nav { background-color: #4a5568; color: white; border: none; padding: 8px 14px; border-radius: 5px; cursor: pointer; font-weight: 600; }
-    .btn-nav:hover { background-color: #2d3748; }
-    .btn-add-page { background-color: #28a745; color: white; text-decoration: none; padding: 8px 14px; border-radius: 5px; font-weight: 600; display: inline-block; }
-    .btn-add-page:hover { background-color: #218838; }
-    .btn-logout { background-color: #dc3545; color: white; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer; font-weight: bold; }
-
-    .container { display: flex; flex-direction: column; gap: 20px; }
-    .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
-    
-    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
-    th { background-color: #2c3e50; color: white; }
-
-    .btn-edit { background-color: #ffc107; color: #333; text-decoration: none; padding: 6px 12px; border-radius: 4px; font-weight: bold; margin-right: 5px; display: inline-block; }
-    .btn-delete { background-color: #dc3545; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; }
-  </style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; color: #333; }
+    .container { max-width: 1000px; margin: 0 auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 20px; }
+    .header-left h1 { margin: 0; font-size: 24px; color: #2c3e50; }
+    .header-left p { margin: 5px 0 0 0; color: #64748b; font-size: 14px; }
+    .header-right { display: flex; gap: 8px; align-items: center; }
+    .btn-category { background-color: #4a5568; color: white; padding: 10px 16px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px; display: inline-block; }
+    .btn-category:hover { background-color: #2d3748; }
+    .logout-btn { background-color: #e53e3e; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; }
+    .logout-btn:hover { background-color: #c53030; }
+    .top-section { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .top-section h2 { margin: 0; font-size: 20px; color: #2d3748; }
+    .add-btn { background-color: #1a202c; color: white; padding: 10px 16px; border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 14px; }
+    .add-btn:hover { background-color: #2d3748; }
+    .filter-badges { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .badge { padding: 6px 14px; border-radius: 20px; background-color: #e2e8f0; color: #4a5568; cursor: pointer; font-size: 13px; font-weight: 600; border: none; }
+    .badge.active { background-color: #1a202c; color: white; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+    th { background-color: #2c3e50; color: white; font-weight: 600; }
+    th:first-child { border-top-left-radius: 6px; }
+    th:last-child { border-top-right-radius: 6px; }
+    .action-btn { padding: 6px 12px; margin-right: 5px; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 12px; color: white; }
+    .edit-btn { background-color: #d69e2e; }
+    .edit-btn:hover { background-color: #b7791f; }
+    .delete-btn { background-color: #e53e3e; }
+    .delete-btn:hover { background-color: #c53030; }
+    </style>
 </head>
 <body>
 
-  <div class="header">
-    <div>
-      <h2 style="margin: 0; color: #2c3e50;">Dashboard Aplikasi</h2>
-      <small>Login sebagai: <b id="userEmail">...</b></small>
-    </div>
-    
-    <div class="nav-buttons">
-      <button class="btn-nav" id="btnHome" onclick="loadFullTable()">Daftar Buku</button>
-      <button class="btn-nav" id="btnFilterCategory" onclick="loadOnlyCategories()">Daftar Kategori</button>
-      <a href="tambah-buku.html" class="btn-add-page">+ Tambah Buku Baru</a>
-      <button class="btn-logout" id="btnLogout">Logout</button>
-    </div>
-  </div>
-
   <div class="container">
-    <div class="card">
-      <h3 id="tableTitle">Daftar Buku, Author & Kategori</h3>
-      <table>
-        <thead id="tableHeader"></thead>
-        <tbody id="bookTableBody"></tbody>
-      </table>
+    <!-- Header -->
+    <div class="header">
+      <div class="header-left">
+        <h1>Perpustakaan Mini</h1>
+        <p>Login sebagai: <span id="userEmail">-</span></p>
+      </div>
+      <div class="header-right">
+        <a href="kategori.html" class="btn-category">Daftar Kategori</a>
+        <button id="logoutBtn" class="logout-btn">Logout</button>
+      </div>
     </div>
-  </div>
 
-  <script>
-    const token = localStorage.getItem('jwtToken');
-    const userEmail = localStorage.getItem('userEmail');
+    <!-- Content -->
+    <div class="top-section">
+      <h2 id="bookTitleCount">Daftar Buku</h2>
+      <a href="tambah-buku.html" class="add-btn">+ Tambah Buku</a>
+    </div>
 
-    if (!token) {
-      window.location.href = 'index.html';
-    } else {
-      $('#userEmail').text(userEmail);
-    }
+    <!-- Filter Kategori Badge -->
+    <div class="filter-badges" id="filterContainer">
+      <button class="badge active" data-category="Semua">Semua</button>
+    </div>
 
-    $('#btnLogout').click(function() {
-      localStorage.clear();
-      window.location.href = 'index.html';
-    });
-
-    function loadFullTable() {
-      $('#tableTitle').text('Daftar Buku, Author & Kategori');
-      $('#tableHeader').html(`
+    <!-- Tabel Buku -->
+    <table>
+      <thead>
         <tr>
           <th>ID BUKU</th>
           <th>JUDUL BUKU</th>
@@ -79,76 +71,149 @@
           <th>KATEGORI</th>
           <th>AKSI</th>
         </tr>
-      `);
+      </thead>
+      <tbody id="bookTableBody">
+        <tr><td colspan="5" style="text-align: center;">Memuat data...</td></tr>
+      </tbody>
+    </table>
+  </div>
 
-      $.ajax({
-        url: 'http://localhost:3000/api/books',
-        type: 'GET',
-        headers: { 'Authorization': 'Bearer ' + token },
-        success: function(books) {
-          let rows = '';
-          if (!books || books.length === 0) {
-            rows = '<tr><td colspan="5" style="text-align:center;">Belum ada data buku.</td></tr>';
-          } else {
-            books.forEach(book => {
-              const authorName = book.author ? book.author.name : '-';
-              const categoryName = book.category ? book.category.name : '-';
-              rows += `
-                <tr>
-                  <td>${book.id}</td>
-                  <td><b>${book.title}</b></td>
-                  <td>${authorName}</td>
-                  <td>${categoryName}</td>
-                  <td>
-                    <a href="edit-buku.html?id=${book.id}" class="btn-edit">Edit</a>
-                    <button class="btn-delete" onclick="deleteBook(${book.id})">Hapus</button>
-                  </td>
-                </tr>
-              `;
-            });
-          }
-          $('#bookTableBody').html(rows);
-        },
-        error: function(err) {
-          $('#bookTableBody').html('<tr><td colspan="5" style="text-align:center; color: red;">Gagal terhubung ke backend server!</td></tr>');
+  <script>
+    const token = localStorage.getItem('jwtToken');
+    if (!token) {
+      window.location.href = 'index.html';
+    }
+
+    let allBooks = [];
+    let allAuthors = [];
+    let allCategories = [];
+    let selectedCategory = 'Semua';
+
+    function parseJwt(token) {
+      try {
+        const base64Url = token.split('.')[1];
+        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+          return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+        }).join(''));
+        return JSON.parse(jsonPayload);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    const userData = parseJwt(token);
+    if (userData && userData.email) {
+      $('#userEmail').text(userData.email);
+    }
+
+    function renderBooks() {
+      let filteredBooks = allBooks;
+      if (selectedCategory !== 'Semua') {
+        const catObj = allCategories.find(c => c.name === selectedCategory);
+        const catId = catObj ? catObj.id : null;
+        filteredBooks = allBooks.filter(b => b.categoryId === catId);
+      }
+
+      $('#bookTitleCount').text(`Daftar Buku (${allBooks.length})`);
+
+      let rows = '';
+      if (filteredBooks.length === 0) {
+        rows = '<tr><td colspan="5" style="text-align: center;">Tidak ada buku dalam kategori ini.</td></tr>';
+        $('#bookTableBody').html(rows);
+        return;
+      }
+
+      filteredBooks.forEach((book, index) => {
+        const authorObj = allAuthors.find(a => a.id === book.authorId);
+        const authorName = authorObj ? authorObj.name : '-';
+
+        const categoryObj = allCategories.find(c => c.id === book.categoryId);
+        const categoryName = categoryObj ? categoryObj.name : '-';
+        
+        rows += `
+          <tr>
+            <td>${index + 1}</td>
+            <td><b>${book.title}</b></td>
+            <td>${authorName}</td>
+            <td>${categoryName}</td>
+            <td>
+              <button class="action-btn edit-btn" onclick="editBook(${book.id})">Edit</button>
+              <button class="action-btn delete-btn" onclick="deleteBook(${book.id})">Hapus</button>
+            </td>
+          </tr>
+        `;
+      });
+      $('#bookTableBody').html(rows);
+    }
+
+    function loadCategoriesFilter() {
+      let badgesHtml = `<button class="badge ${selectedCategory === 'Semua' ? 'active' : ''}" data-category="Semua">Semua</button>`;
+      allCategories.forEach(cat => {
+        const isActive = selectedCategory === cat.name ? 'active' : '';
+        badgesHtml += `<button class="badge ${isActive}" data-category="${cat.name}">${cat.name}</button>`;
+      });
+      $('#filterContainer').html(badgesHtml);
+    }
+
+    // Melakukan fetch terpisah secara paralel untuk books, authors, dan categories
+    function loadDashboardData() {
+      $.when(
+        $.ajax({ url: 'http://localhost:3000/api/books', type: 'GET', headers: { 'Authorization': 'Bearer ' + token } }),
+        $.ajax({ url: 'http://localhost:3000/api/authors', type: 'GET', headers: { 'Authorization': 'Bearer ' + token } }),
+        $.ajax({ url: 'http://localhost:3000/api/categories', type: 'GET', headers: { 'Authorization': 'Bearer ' + token } })
+      ).done(function(booksRes, authorsRes, categoriesRes) {
+        allBooks = booksRes[0];
+        allAuthors = authorsRes[0];
+        allCategories = categoriesRes[0];
+
+        renderBooks();
+        loadCategoriesFilter();
+      }).fail(function(err) {
+        if (err.status === 401 || err.status === 403) {
+          localStorage.removeItem('jwtToken');
+          window.location.href = 'index.html';
         }
       });
     }
 
-    function loadOnlyCategories() {
-      $('#tableTitle').text('Daftar Kategori');
-      $('#tableHeader').html(`<tr><th>ID KATEGORI</th><th>NAMA KATEGORI</th></tr>`);
-      
-      $.ajax({
-        url: 'http://localhost:3000/api/categories',
-        type: 'GET',
-        headers: { 'Authorization': 'Bearer ' + token },
-        success: function(categories) {
-          let rows = categories.map(cat => `<tr><td>${cat.id}</td><td><b>${cat.name}</b></td></tr>`).join('');
-          $('#bookTableBody').html(rows || '<tr><td colspan="2" style="text-align:center;">Kosong</td></tr>');
-        },
-        error: function() {
-          $('#bookTableBody').html('<tr><td colspan="2" style="text-align:center; color: red;">Gagal mengambil data kategori!</td></tr>');
-        }
-      });
-    }
+    $(document).on('click', '.badge', function() {
+      $('.badge').removeClass('active');
+      $(this).addClass('active');
+      selectedCategory = $(this).data('category');
+      renderBooks();
+    });
 
-    function deleteBook(id) {
-      if (confirm('Yakin ingin menghapus buku ini?')) {
+    window.deleteBook = function(id) {
+      if (confirm('Apakah Anda yakin ingin menghapus buku ini?')) {
         $.ajax({
-          url: 'http://localhost:3000/api/books/' + id,
+          url: `http://localhost:3000/api/books/${id}`,
           type: 'DELETE',
           headers: { 'Authorization': 'Bearer ' + token },
-          success: function() {
-            alert('Buku berhasil dihapus!');
-            loadFullTable();
+          success: function(res) {
+            alert(res.message);
+            loadDashboardData();
           },
-          error: function() { alert('Gagal menghapus buku!'); }
+          error: function() {
+            alert('Gagal menghapus buku!');
+          }
         });
       }
     }
 
-    $(document).ready(loadFullTable);
+    window.editBook = function(id) {
+      window.location.href = `edit-buku.html?id=${id}`;
+    }
+
+    $(document).ready(function() {
+      loadDashboardData();
+
+      $('#logoutBtn').click(function() {
+        localStorage.removeItem('jwtToken');
+        alert('Berhasil logout!');
+        window.location.href = 'index.html';
+      });
+    });
   </script>
 </body>
 </html>
