@@ -1,26 +1,43 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
 model User {
   id       Int    @id @default(autoincrement())
   email    String @unique
   password String
+
+  @@map("users")
 }
 
 model Author {
   id    Int    @id @default(autoincrement())
   name  String
   books Book[]
+
+  @@map("authors")
 }
 
 model Category {
   id    Int    @id @default(autoincrement())
   name  String
   books Book[]
+
+  @@map("categories")
 }
 
 model Book {
   id         Int       @id @default(autoincrement())
   title      String
   authorId   Int
-  author     Author    @relation(fields: [authorId], references: [id])
   categoryId Int?
-  category   Category? @relation(fields: [categoryId], references: [id])
+  author     Author    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@map("books")
 }

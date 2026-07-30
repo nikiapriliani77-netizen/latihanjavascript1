@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
@@ -34,8 +35,6 @@ function authenticateToken(req, res, next) {
 // ==========================================
 // ENDPOINT AUTH (LOGIN & REGISTER)
 // ==========================================
-
-// REGISTER
 app.post('/api/register', async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -60,7 +59,6 @@ app.post('/api/register', async (req, res) => {
   }
 });
 
-// LOGIN
 app.post('/api/login', async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -79,35 +77,26 @@ app.post('/api/login', async (req, res) => {
 });
 
 // ==========================================
-// ENDPOINT BUKU, AUTHOR, & KATEGORI
+// ENDPOINT BUKU
 // ==========================================
-
-// 1. GET ALL BOOKS (Menggunakan pencarian manual agar aman dari error skema)
-// 1. GET ALL BOOKS (Aman meskipun Prisma Client belum generate)
 app.get('/api/books', authenticateToken, async (req, res) => {
   try {
     const books = await prisma.book.findMany({
-      orderBy: { id: 'asc' }
+      orderBy: { id: 'asc' },
+      select: {
+        id: true,
+        title: true,
+        authorId: true,
+        categoryId: true
+      }
     });
-    
-    // Cek aman untuk author dan category jika modelnya belum ter-generate
-    const authors = prisma.author ? await prisma.author.findMany() : [];
-    const categories = prisma.category ? await prisma.category.findMany() : [];
-
-    const formattedBooks = books.map(book => ({
-      ...book,
-      author: authors.find(a => a.id === book.authorId) || null,
-      category: categories.find(c => c.id === book.categoryId) || null
-    }));
-
-    res.json(formattedBooks);
+    res.json(books);
   } catch (error) {
     console.error("Error get books:", error);
     res.status(500).json({ message: "Gagal mengambil data buku", error: error.message });
   }
 });
 
-// 2. GET SINGLE BOOK BY ID
 app.get('/api/books/:id', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
@@ -124,49 +113,18 @@ app.get('/api/books/:id', authenticateToken, async (req, res) => {
       ? await prisma.category.findUnique({ where: { id: book.categoryId } }) 
       : null;
 
-    res.json({
-      ...book,
-      author,
-      category
-    });
+    res.json({ ...book, author, category });
   } catch (error) {
     console.error("Error get book by id:", error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 });
 
-// 3. GET ALL CATEGORIES
-app.get('/api/categories', async (req, res) => {
-  try {
-    const categories = await prisma.category.findMany({
-      orderBy: { id: 'asc' }
-    });
-    res.json(categories);
-  } catch (error) {
-    console.error("Error get categories:", error);
-    res.status(500).json({ message: 'Gagal mengambil data kategori', error: error.message });
-  }
-});
-
-// 4. GET ALL AUTHORS
-app.get('/api/authors', async (req, res) => {
-  try {
-    const authors = await prisma.author.findMany({
-      orderBy: { id: 'asc' }
-    });
-    res.json(authors);
-  } catch (error) {
-    console.error("Error get authors:", error);
-    res.status(500).json({ message: 'Gagal mengambil data author', error: error.message });
-  }
-});
-
-// 5. TAMBAH BUKU BARU
 app.post('/api/books', authenticateToken, async (req, res) => {
   try {
-    const { title, authorName, categoryName } = req.body;
+    const { title, authorName, categoryId } = req.body;
 
-    if (!title || !authorName || !categoryName) {
+    if (!title || !authorName || !categoryId) {
       return res.status(400).json({ message: 'Judul, Author, dan Kategori wajib diisi!' });
     }
 
@@ -175,9 +133,9 @@ app.post('/api/books', authenticateToken, async (req, res) => {
       author = await prisma.author.create({ data: { name: authorName } });
     }
 
-    let category = await prisma.category.findFirst({ where: { name: categoryName } });
+    const category = await prisma.category.findUnique({ where: { id: parseInt(categoryId) } });
     if (!category) {
-      category = await prisma.category.create({ data: { name: categoryName } });
+      return res.status(400).json({ message: 'Kategori yang dipilih tidak valid!' });
     }
 
     const newBook = await prisma.book.create({
@@ -198,13 +156,12 @@ app.post('/api/books', authenticateToken, async (req, res) => {
   }
 });
 
-// 6. EDIT BUKU
 app.put('/api/books/:id', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, authorName, categoryName } = req.body;
+    const { title, authorName, categoryId } = req.body;
 
-    let authorId, categoryId;
+    let authorId;
     let author, category;
 
     if (authorName) {
@@ -213,10 +170,8 @@ app.put('/api/books/:id', authenticateToken, async (req, res) => {
       authorId = author.id;
     }
 
-    if (categoryName) {
-      category = await prisma.category.findFirst({ where: { name: categoryName } });
-      if (!category) category = await prisma.category.create({ data: { name: categoryName } });
-      categoryId = category.id;
+    if (categoryId) {
+      category = await prisma.category.findUnique({ where: { id: parseInt(categoryId) } });
     }
 
     const updatedBook = await prisma.book.update({
@@ -224,7 +179,7 @@ app.put('/api/books/:id', authenticateToken, async (req, res) => {
       data: {
         ...(title && { title }),
         ...(authorId && { authorId }),
-        ...(categoryId && { categoryId }),
+        ...(categoryId && { categoryId: parseInt(categoryId) }),
       }
     });
 
@@ -245,15 +200,101 @@ app.put('/api/books/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// 7. HAPUS BUKU
 app.delete('/api/books/:id', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
-    await prisma.book.delete({ where: { id: parseInt(id) } });
-    res.json({ message: 'Buku berhasil dihapus!' });
+    const bookId = parseInt(id);
+
+    const book = await prisma.book.findUnique({ where: { id: bookId } });
+    if (!book) {
+      return res.status(404).json({ message: 'Buku tidak ditemukan' });
+    }
+
+    const authorId = book.authorId;
+
+    await prisma.book.delete({ where: { id: bookId } });
+    await prisma.author.delete({ where: { id: authorId } });
+
+    res.json({ message: 'Buku dan author berhasil dihapus dari database!' });
   } catch (error) {
     console.error("Error delete book:", error);
     res.status(500).json({ message: 'Gagal menghapus buku', error: error.message });
+  }
+});
+
+// ==========================================
+// ENDPOINT KATEGORI
+// ==========================================
+app.get('/api/categories', authenticateToken, async (req, res) => {
+  try {
+    const categories = await prisma.category.findMany({
+      orderBy: { id: 'asc' },
+      select: { id: true, name: true }
+    });
+    res.json(categories);
+  } catch (error) {
+    console.error("Error get categories:", error);
+    res.status(500).json({ message: 'Gagal mengambil data kategori', error: error.message });
+  }
+});
+
+app.post('/api/categories', authenticateToken, async (req, res) => {
+  try {
+    const { name } = req.body;
+    if (!name) {
+      return res.status(400).json({ message: 'Nama kategori wajib diisi!' });
+    }
+
+    const existing = await prisma.category.findFirst({ where: { name } });
+    if (existing) {
+      return res.status(400).json({ message: 'Kategori sudah ada!' });
+    }
+
+    const newCategory = await prisma.category.create({
+      data: { name }
+    });
+
+    res.status(201).json({ message: 'Kategori berhasil ditambahkan!', category: newCategory });
+  } catch (error) {
+    console.error("Error post category:", error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+app.delete('/api/categories/:id', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const catId = parseInt(id);
+
+    await prisma.book.updateMany({
+      where: { categoryId: catId },
+      data: { categoryId: null }
+    });
+
+    await prisma.category.delete({
+      where: { id: catId }
+    });
+
+    res.json({ message: 'Kategori berhasil dihapus!' });
+  } catch (error) {
+    console.error("Error delete category:", error);
+    res.status(500).json({ message: 'Gagal menghapus kategori', error: error.message });
+  }
+});
+
+// ==========================================
+// ENDPOINT AUTHOR
+// ==========================================
+app.get('/api/authors', authenticateToken, async (req, res) => {
+  try {
+    const authors = await prisma.author.findMany({
+      orderBy: { id: 'asc' },
+      select: { id: true, name: true }
+    });
+    res.json(authors);
+  } catch (error) {
+    console.error("Error get authors:", error);
+    res.status(500).json({ message: 'Gagal mengambil data author', error: error.message });
   }
 });
 

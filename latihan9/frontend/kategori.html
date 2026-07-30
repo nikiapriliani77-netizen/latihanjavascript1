@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar Kategori Buku</title>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8f9fa; padding: 40px; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        h2 { color: #2c3e50; margin: 0; }
+        .btn-back { background-color: #34495e; color: white; padding: 8px 15px; border-radius: 5px; text-decoration: none; font-size: 14px; font-weight: bold; }
+        .btn-back:hover { background-color: #2c3e50; }
+        
+        .form-add { display: flex; gap: 10px; margin-bottom: 25px; }
+        .form-add input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; }
+        .btn-add { background-color: #2ecc71; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-add:hover { background-color: #27ae60; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { background-color: #34495e; color: white; text-align: left; padding: 12px; font-size: 14px; }
+        td { padding: 12px; border-bottom: 1px solid #eee; font-size: 14px; color: #333; }
+        .btn-delete { background-color: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; }
+        .btn-delete:hover { background-color: #c0392b; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h2>Daftar Kategori Buku</h2>
+            <a href="dashboard.html" class="btn-back">← Kembali ke Dashboard</a>
+        </div>
+
+        <form id="formTambahKategori" class="form-add">
+            <input type="text" id="namaKategori" placeholder="Nama Kategori Baru (Misal: Horror)" required>
+            <button type="submit" class="btn-add">+ Tambah</button>
+        </form>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>NAMA KATEGORI</th>
+                    <th style="width: 100px; text-align: center;">AKSI</th>
+                </tr>
+            </thead>
+            <tbody id="tabelKategori">
+                <!-- Data dimuat dinamis via AJAX -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('jwtToken') || localStorage.getItem('token');
+        if (!token) {
+            window.location.href = 'index.html';
+        }
+
+        // Langsung terpental ke login tanpa alert jika token tidak valid/diubah
+        function handleUnauthorized(err) {
+            if (err.status === 401 || err.status === 403) {
+                localStorage.clear();
+                window.location.href = 'index.html';
+            }
+        }
+
+        function loadCategories() {
+            $.ajax({
+                url: 'http://localhost:3000/api/categories',
+                type: 'GET',
+                headers: { 'Authorization': 'Bearer ' + token },
+                success: function(categories) {
+                    const $tbody = $('#tabelKategori');
+                    $tbody.empty();
+
+                    if (categories.length === 0) {
+                        $tbody.append('<tr><td colspan="2" style="text-align: center; color: #777;">Belum ada kategori.</td></tr>');
+                        return;
+                    }
+
+                    categories.forEach(cat => {
+                        $tbody.append(`
+                            <tr>
+                                <td>${cat.name}</td>
+                                <td style="text-align: center;">
+                                    <button class="btn-delete" onclick="hapusKategori(${cat.id})">Hapus</button>
+                                </td>
+                            </tr>
+                        `);
+                    });
+                },
+                error: function(err) {
+                    handleUnauthorized(err);
+                    console.error("Gagal memuat kategori:", err);
+                }
+            });
+        }
+
+        loadCategories();
+
+        $('#formTambahKategori').submit(function(e) {
+            e.preventDefault();
+            const name = $('#namaKategori').val().trim();
+
+            $.ajax({
+                url: 'http://localhost:3000/api/categories',
+                type: 'POST',
+                headers: { 
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                },
+                data: JSON.stringify({ name }),
+                success: function(res) {
+                    alert(res.message || 'Kategori berhasil ditambahkan!');
+                    $('#namaKategori').val('');
+                    loadCategories();
+                },
+                error: function(err) {
+                    handleUnauthorized(err);
+                    alert(err.responseJSON?.message || 'Gagal menambahkan kategori!');
+                }
+            });
+        });
+
+        function hapusKategori(id) {
+            if (confirm('Apakah kamu yakin ingin menghapus kategori ini?')) {
+                $.ajax({
+                    url: 'http://localhost:3000/api/categories/' + id,
+                    type: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + token },
+                    success: function(res) {
+                        alert(res.message || 'Kategori berhasil dihapus!');
+                        loadCategories();
+                    },
+                    error: function(err) {
+                        handleUnauthorized(err);
+                        alert(err.responseJSON?.message || 'Gagal menghapus kategori!');
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>
